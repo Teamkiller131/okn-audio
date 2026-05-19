@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+if(MSVC)
+    add_compile_options(/FS)
+endif()
+
 option(BUILD_SAMPLES "Build samples" ON)
 option(BUILD_TESTS   "Build tests"   ON)
 
@@ -27,6 +31,18 @@ file(GLOB_RECURSE ${PROJECT_NAME}_SRC
 
 add_library(${PROJECT_NAME} STATIC ${${PROJECT_NAME}_SRC})
 target_include_directories(${PROJECT_NAME} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(${PROJECT_NAME} PUBLIC okn-core-interfaces)
+
+# ── miniaudio detection ──
+find_file(MINIAUDIO_HEADER miniaudio.h)
+if(MINIAUDIO_HEADER)
+    message(STATUS "Found miniaudio: ${MINIAUDIO_HEADER}")
+    get_filename_component(MINIAUDIO_INCLUDE_DIR "${MINIAUDIO_HEADER}" DIRECTORY)
+    target_include_directories(${PROJECT_NAME} PRIVATE "${MINIAUDIO_INCLUDE_DIR}")
+    target_compile_definitions(${PROJECT_NAME} PUBLIC OKN_AUDIO_HAS_MINIAUDIO=1)
+else()
+    message(WARNING "miniaudio not found, audio backend will be a stub")
+endif()
 
 # Compile definitions
 if(OKN_AUDIO_ENABLE_STREAMING)
