@@ -1,4 +1,6 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
-
-// decoder_opus.cpp
+#include <okn/audio/decode/decoder_opus.hpp>
+namespace okn::audio {
+OpusDecoder::OpusDecoder() = default;
+OpusDecoder::~OpusDecoder() = default;
+auto OpusDecoder::decode(const u8*, usize) -> AudioBuffer { return {}; }
+} // namespace okn::audio

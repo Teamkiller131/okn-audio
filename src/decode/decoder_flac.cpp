@@ -1,4 +1,6 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
-
-// decoder_flac.cpp
+#include <okn/audio/decode/decoder_flac.hpp>
+namespace okn::audio {
+FlacDecoder::FlacDecoder() = default;
+FlacDecoder::~FlacDecoder() = default;
+auto FlacDecoder::decode(const u8*, usize) -> AudioBuffer { return {}; }
+} // namespace okn::audio

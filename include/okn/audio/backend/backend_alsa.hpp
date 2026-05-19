@@ -1,9 +1,14 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
-
-#ifndef OKN_AUDIO_BACKEND_ALSA_HPP
-#define OKN_AUDIO_BACKEND_ALSA_HPP
-
 #pragma once
-
-#endif //OKN_AUDIO_BACKEND_ALSA_HPP
+#include <okn/audio/backend/audio_backend.hpp>
+namespace okn::audio {
+class AlsaBackend : public IAudioBackend {
+public:
+    AlsaBackend(); ~AlsaBackend() override;
+    [[nodiscard]] auto open(u32 sample_rate, u32 channels) -> bool override;
+    auto close() -> void override; auto start() -> void override; auto stop() -> void override;
+    auto submit_buffer(const AudioBuffer& buffer) -> void override;
+    [[nodiscard]] auto is_open() const noexcept -> bool override { return open_; }
+    [[nodiscard]] auto name() const -> const char* override { return "ALSA"; }
+private: bool open_ = false;
+};
+} // namespace okn::audio

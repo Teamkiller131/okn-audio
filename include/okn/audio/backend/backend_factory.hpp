@@ -1,9 +1,11 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
+﻿#pragma once
 
-#ifndef OKN_AUDIO_BACKEND_FACTORY_HPP
-#define OKN_AUDIO_BACKEND_FACTORY_HPP
+#include <okn/audio/backend/audio_backend.hpp>
 
-#pragma once
+#include <memory>
 
-#endif //OKN_AUDIO_BACKEND_FACTORY_HPP
+namespace okn::audio {
+
+[[nodiscard]] auto make_audio_backend(const char* name) -> std::unique_ptr<IAudioBackend>;
+
+} // namespace okn::audio

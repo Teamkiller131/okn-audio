@@ -1,9 +1,6 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
+﻿#pragma once
 
-#ifndef OKN_AUDIO_DECODER_HPP
-#define OKN_AUDIO_DECODER_HPP
+#include <okn/audio/audio_types.hpp>
 
-#pragma once
-
-#endif //OKN_AUDIO_DECODER_HPP
+namespace okn::audio {
+} // namespace okn::audio

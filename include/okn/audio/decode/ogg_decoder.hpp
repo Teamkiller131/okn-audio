@@ -7,9 +7,11 @@ namespace okn::audio {
 
 class OggDecoder : public IDecoder {
 public:
-    auto decode(const u8* data, usize size) -> AudioBuffer override;
-    auto sample_rate() const -> u32 override { return sample_rate_; }
-    auto channels() const -> u32 override { return channels_; }
+    OggDecoder();
+    ~OggDecoder() override;
+    [[nodiscard]] auto decode(const u8* data, usize size) -> AudioBuffer override;
+    [[nodiscard]] auto sample_rate() const -> u32 override { return sample_rate_; }
+    [[nodiscard]] auto channels() const -> u32 override { return channels_; }
 
 private:
     u32 sample_rate_ = 0;

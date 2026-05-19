@@ -1,9 +1,13 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
-
-#ifndef OKN_AUDIO_ATTENUATION_HPP
-#define OKN_AUDIO_ATTENUATION_HPP
-
-#pragma once
-
-#endif //OKN_AUDIO_ATTENUATION_HPP
+﻿#pragma once
+#include <okn/audio/audio_types.hpp>
+namespace okn::audio {
+struct AttenuationParams { f32 min_distance = 1.0f; f32 max_distance = 100.0f; f32 rolloff = 1.0f; };
+class AttenuationNode {
+public:
+    AttenuationNode(const AttenuationParams& params = {});
+    auto process(f32 input, f32 distance) -> f32;
+    void set_params(const AttenuationParams& p) { params_ = p; }
+private:
+    AttenuationParams params_;
+};
+} // namespace okn::audio

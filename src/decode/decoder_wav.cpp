@@ -1,4 +1,3 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
-
-// decoder_wav.cpp
+#include <okn/audio/decode/decoder_wav.hpp>
+namespace okn::audio { WavSimpleDecoder::WavSimpleDecoder() = default; WavSimpleDecoder::~WavSimpleDecoder() = default;
+auto WavSimpleDecoder::decode(const u8*, usize) -> AudioBuffer { return {}; } } // namespace okn::audio

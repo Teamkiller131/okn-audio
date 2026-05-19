@@ -1,4 +1,4 @@
-﻿// Created by Teamkiller on 2025/12/23.
-//
+﻿#include <okn/audio/backend/audio_backend.hpp>
 
-// audio_backend.cpp
+namespace okn::audio {
+} // namespace okn::audio
