@@ -1,8 +1,7 @@
-﻿#include <okn/audio/mixer/mixer.hpp>
+#include <okn/audio/mixer/mixer.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <stdexcept>
 
 namespace okn::audio {
 
@@ -38,6 +37,12 @@ void AudioMixer::route_sound(u32 sound_id, u32 bus_id)
     }
 }
 
+void AudioMixer::submit_samples(u32 sound_id, const f32* samples, u32 count)
+{
+    auto& dst = staged_[sound_id];
+    dst.assign(samples, samples + count);
+}
+
 void AudioMixer::process(float* buffer, u32 frame_count, u32 channels)
 {
     const u32 total_samples = frame_count * channels;
@@ -49,10 +54,24 @@ void AudioMixer::process(float* buffer, u32 frame_count, u32 channels)
         if (bus_vol <= 0.0f) {
             continue;
         }
-        for (u32 i = 0; i < total_samples; ++i) {
-            buffer[i] += bus_vol;
+        for (const u32 sound_id : bus.sounds) {
+            const auto it = staged_.find(sound_id);
+            if (it == staged_.end()) {
+                continue;
+            }
+            const auto& samples = it->second;
+            const u32 n = std::min(total_samples, static_cast<u32>(samples.size()));
+            for (u32 i = 0; i < n; ++i) {
+                buffer[i] += samples[i] * bus_vol;
+            }
         }
     }
+
+    for (u32 i = 0; i < total_samples; ++i) {
+        buffer[i] = std::clamp(buffer[i], -1.0f, 1.0f);
+    }
+
+    staged_.clear();  // staged PCM is one-shot per block
 }
 
 } // namespace okn::audio
