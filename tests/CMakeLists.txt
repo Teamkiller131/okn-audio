@@ -17,5 +17,8 @@ if(${TESTS_TARGET}_SRC)
     add_executable(${TESTS_TARGET} ${${TESTS_TARGET}_SRC})
     target_link_libraries(${TESTS_TARGET} PRIVATE okn-audio doctest::doctest)
     target_compile_features(${TESTS_TARGET} PRIVATE cxx_std_23)
+    # Real mp3/flac/ogg decode fixtures live next to the tests.
+    target_compile_definitions(${TESTS_TARGET} PRIVATE
+        OKN_AUDIO_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
     add_test(NAME ${TESTS_TARGET} COMMAND ${TESTS_TARGET})
 endif()

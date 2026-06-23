@@ -44,6 +44,15 @@ else()
     message(WARNING "miniaudio not found, audio backend will be a stub")
 endif()
 
+# ── stb (stb_vorbis) for OGG/Vorbis decoding (miniaudio has no built-in Vorbis) ──
+find_package(Stb QUIET)
+if(Stb_FOUND)
+    target_include_directories(${PROJECT_NAME} PRIVATE ${Stb_INCLUDE_DIR})
+    target_compile_definitions(${PROJECT_NAME} PUBLIC OKN_AUDIO_HAS_STB=1)
+else()
+    message(WARNING "stb not found; OGG/Vorbis decoding will be a stub")
+endif()
+
 # Compile definitions
 if(OKN_AUDIO_ENABLE_STREAMING)
     target_compile_definitions(${PROJECT_NAME} PUBLIC OKN_AUDIO_ENABLE_STREAMING=1)
