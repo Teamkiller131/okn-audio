@@ -10,17 +10,31 @@ namespace okn::audio {
 
 class AudioEngine;
 
-// A simple bus-based software mixer. Sounds are routed to buses; each block you
-// submit the PCM for the sounds that are playing, then process() sums every
-// routed sound scaled by its bus volume * master_volume into the output buffer
-// and clamps to [-1, 1]. With nothing routed/submitted the output is silence.
+// A bus-based software mixer. Sounds route to buses; buses form a tree (e.g. SFX and
+// Music parented under Master), so a sound's gain is master_volume times the product of
+// its bus's volume up the parent chain. Ducking rules lower one bus while another has
+// audio this block (e.g. dip Music while SFX plays). Each block you submit the PCM for
+// the playing sounds, then process() mixes them with those gains and clamps to [-1, 1];
+// nothing submitted => silence. CPU-only and fully headless-testable.
 class AudioMixer {
 public:
+    static constexpr u32 kNoParent = 0xFFFFFFFFu;   // a root bus has no parent
+
     explicit AudioMixer(AudioEngine& engine);
 
-    auto create_bus(const std::string& name) -> u32;
+    // Create a bus, optionally parented under another (chains its gain up to a root).
+    auto create_bus(const std::string& name, u32 parent = kNoParent) -> u32;
     void set_bus_volume(u32 bus_id, f32 volume);
+    void set_bus_parent(u32 bus_id, u32 parent);   // kNoParent detaches (makes it a root)
     auto bus_count() const -> std::size_t { return buses_.size(); }
+
+    // Static gain of a bus = product of its volume up the parent chain (no master, no
+    // ducking). Inspection helper; the audible gain is master_volume * this * any duck.
+    [[nodiscard]] auto effective_gain(u32 bus_id) const -> f32;
+
+    // While `source` bus has audio in a block, scale `target` bus's gain by `factor`
+    // (e.g. set_duck(music, sfx, 0.3f)). Multiple rules on a target compound.
+    void set_duck(u32 target_bus, u32 source_bus, f32 factor);
 
     void route_sound(u32 sound_id, u32 bus_id);
 
@@ -40,9 +54,16 @@ private:
     struct Bus {
         std::string name;
         f32 volume = 1.0f;
+        u32 parent = kNoParent;
         std::vector<u32> sounds;
     };
+    struct DuckRule {
+        u32 target = kNoParent;
+        u32 source = kNoParent;
+        f32 factor = 1.0f;
+    };
     std::vector<Bus> buses_;
+    std::vector<DuckRule> ducks_;
     std::unordered_map<u32, std::vector<f32>> staged_;  // sound_id -> PCM for this block
 };
 

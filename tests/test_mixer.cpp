@@ -145,4 +145,68 @@ TEST_CASE("okn::audio::AudioMixer - master volume default and set") {
     CHECK(mixer.master_volume == doctest::Approx(0.5f));
 }
 
+TEST_CASE("okn::audio::AudioMixer - bus hierarchy chains gain up to the root") {
+    FakeEngine engine;
+    auto mixer = make_mixer(engine);
+    const auto master = mixer.create_bus("master");
+    const auto sfx = mixer.create_bus("sfx", master);   // parented under master
+    mixer.set_bus_volume(master, 0.8f);
+    mixer.set_bus_volume(sfx, 0.5f);
+
+    CHECK(mixer.effective_gain(master) == doctest::Approx(0.8f));
+    CHECK(mixer.effective_gain(sfx) == doctest::Approx(0.4f));   // 0.5 * 0.8
+
+    // A constant-1.0 sound on sfx mixes at master_volume(1) * 0.5 * 0.8 = 0.4.
+    mixer.route_sound(100, sfx);
+    const std::vector<f32> pcm(4, 1.0f);
+    mixer.submit_samples(100, pcm.data(), 4);
+    std::vector<float> out(4, 0.0f);
+    mixer.process(out.data(), 4, 1);
+    CHECK(out[0] == doctest::Approx(0.4f));
+    CHECK(out[3] == doctest::Approx(0.4f));
+}
+
+TEST_CASE("okn::audio::AudioMixer - ducking dips a bus while another has audio") {
+    FakeEngine engine;
+    auto mixer = make_mixer(engine);
+    const auto music = mixer.create_bus("music");
+    const auto sfx = mixer.create_bus("sfx");
+    mixer.route_sound(1, music);
+    mixer.route_sound(2, sfx);
+    mixer.set_duck(music, sfx, 0.25f);   // music -> 25% while sfx has audio
+
+    const std::vector<f32> loud(4, 1.0f);
+    const std::vector<f32> silent(4, 0.0f);   // active (non-empty) but contributes nothing
+
+    // Block A: only music staged -> no duck -> full.
+    mixer.submit_samples(1, loud.data(), 4);
+    std::vector<float> a(4, 0.0f);
+    mixer.process(a.data(), 4, 1);
+    CHECK(a[0] == doctest::Approx(1.0f));
+
+    // Block B: music + an ACTIVE sfx -> music ducked to 0.25 (sfx itself adds silence).
+    mixer.submit_samples(1, loud.data(), 4);
+    mixer.submit_samples(2, silent.data(), 4);
+    std::vector<float> b(4, 0.0f);
+    mixer.process(b.data(), 4, 1);
+    CHECK(b[0] == doctest::Approx(0.25f));
+}
+
+TEST_CASE("okn::audio::AudioMixer - a flat bus mixes exactly as before (backward compatible)") {
+    FakeEngine engine;
+    auto mixer = make_mixer(engine);
+    const auto bus = mixer.create_bus("flat");   // no parent
+    mixer.set_bus_volume(bus, 0.5f);
+    mixer.master_volume = 0.5f;
+
+    CHECK(mixer.effective_gain(bus) == doctest::Approx(0.5f));
+
+    mixer.route_sound(7, bus);
+    const std::vector<f32> pcm(2, 1.0f);
+    mixer.submit_samples(7, pcm.data(), 2);
+    std::vector<float> out(2, 0.0f);
+    mixer.process(out.data(), 2, 1);
+    CHECK(out[0] == doctest::Approx(0.25f));   // 1.0 * 0.5(bus) * 0.5(master) — old formula
+}
+
 } // namespace okn::audio
