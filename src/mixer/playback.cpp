@@ -55,6 +55,16 @@ AudioPlayback::~AudioPlayback() {
 }
 
 auto AudioPlayback::play(const AudioBuffer& buffer, f32 volume, bool loop) -> u32 {
+    return play_impl(buffer, volume, loop, nullptr);
+}
+
+auto AudioPlayback::play_at(const AudioBuffer& buffer, const okn::math::Vec3& pos, f32 volume,
+                            bool loop) -> u32 {
+    return play_impl(buffer, volume, loop, &pos);
+}
+
+auto AudioPlayback::play_impl(const AudioBuffer& buffer, f32 volume, bool loop,
+                              const okn::math::Vec3* pos) -> u32 {
 #ifdef OKN_AUDIO_HAS_MINIAUDIO
     auto* eng = static_cast<ma_engine*>(engine_->get_engine());
     auto* grp = static_cast<ma_sound_group*>(group_);
@@ -77,7 +87,9 @@ auto AudioPlayback::play(const AudioBuffer& buffer, f32 volume, bool loop) -> u3
         return 0;
     }
 
-    ma_uint32 flags = MA_SOUND_FLAG_NO_SPATIALIZATION;
+    // Flat sounds opt out of miniaudio's spatializer; positional ones use it (the
+    // inverse-distance + pan model SpatializerNode mirrors for the headless tests).
+    ma_uint32 flags = (pos == nullptr) ? MA_SOUND_FLAG_NO_SPATIALIZATION : 0;
     if (loop) {
         ma_data_source_set_looping(reinterpret_cast<ma_data_source*>(&active->buffer_ref), MA_TRUE);
     }
@@ -93,6 +105,9 @@ auto AudioPlayback::play(const AudioBuffer& buffer, f32 volume, bool loop) -> u3
         return 0;
     }
 
+    if (pos != nullptr) {
+        ma_sound_set_position(&active->sound, pos->x, pos->y, pos->z);
+    }
     ma_sound_set_volume(&active->sound, volume);
     ma_sound_start(&active->sound);
 
@@ -103,6 +118,7 @@ auto AudioPlayback::play(const AudioBuffer& buffer, f32 volume, bool loop) -> u3
     (void)buffer;
     (void)volume;
     (void)loop;
+    (void)pos;
     return 0;
 #endif
 }

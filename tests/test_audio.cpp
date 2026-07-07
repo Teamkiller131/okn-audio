@@ -90,5 +90,31 @@ TEST_CASE("AudioPlayback - play and stop") {
     delete[] buffer.data;
 }
 
+TEST_CASE("AudioPlayback - spatialized play_at against a positioned listener") {
+    AudioEngine engine;
+    REQUIRE(engine.initialize());
+
+    // Listener at the origin looking down -Z (the SpatializerNode convention).
+    engine.set_listener({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
+
+    AudioPlayback playback(engine);
+
+    // 256 frames of mono s16 silence, played at volume 0 so the test stays silent.
+    AudioBuffer buf;
+    buf.channels = 1;
+    buf.frame_count = 256;
+    buf.sample_rate = 44100;
+    buf.format = AudioFormat::kMono16;
+    buf.data = new u8[256 * 2]();
+
+    u32 id = playback.play_at(buf, {3.0f, 0.0f, 0.0f}, 0.0f);
+    CHECK_NE(id, 0u);
+    CHECK(playback.is_playing(id));
+    playback.stop(id);
+    CHECK_FALSE(playback.is_playing(id));
+
+    delete[] buf.data;
+}
+
 } // namespace
 } // namespace okn::audio

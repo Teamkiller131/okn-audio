@@ -65,6 +65,22 @@ void AudioEngine::set_volume(f32 vol) {
 #endif
 }
 
+void AudioEngine::set_listener(const okn::math::Vec3& pos, const okn::math::Vec3& forward,
+                               const okn::math::Vec3& up) {
+#ifdef OKN_AUDIO_HAS_MINIAUDIO
+    auto* eng = static_cast<ma_engine*>(engine_);
+    if (eng != nullptr) {
+        ma_engine_listener_set_position(eng, 0, pos.x, pos.y, pos.z);
+        ma_engine_listener_set_direction(eng, 0, forward.x, forward.y, forward.z);
+        ma_engine_listener_set_world_up(eng, 0, up.x, up.y, up.z);
+    }
+#else
+    (void)pos;
+    (void)forward;
+    (void)up;
+#endif
+}
+
 auto AudioEngine::get_engine() -> void* {
     return engine_;
 }

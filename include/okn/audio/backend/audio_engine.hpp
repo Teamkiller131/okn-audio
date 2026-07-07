@@ -1,6 +1,7 @@
 #pragma once
 
 #include <okn/audio/audio_types.hpp>
+#include <okn/math/algebra/vec3.hpp>
 
 namespace okn::audio {
 
@@ -20,6 +21,11 @@ public:
 
     void set_volume(f32 vol);
     auto volume() const -> f32 { return volume_; }
+
+    // Position/orient listener 0 for spatialized sounds (AudioPlayback::play_at).
+    // Same right-handed convention as SpatializerNode: forward -Z, up +Y → right +X.
+    void set_listener(const okn::math::Vec3& pos, const okn::math::Vec3& forward,
+                      const okn::math::Vec3& up);
 
     auto get_engine() -> void*;
 
