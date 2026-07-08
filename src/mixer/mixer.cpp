@@ -67,6 +67,14 @@ void AudioMixer::route_sound(u32 sound_id, u32 bus_id)
     }
 }
 
+void AudioMixer::unroute_sound(u32 sound_id)
+{
+    for (auto& bus : buses_) {
+        bus.sounds.erase(std::remove(bus.sounds.begin(), bus.sounds.end(), sound_id),
+                         bus.sounds.end());
+    }
+}
+
 void AudioMixer::submit_samples(u32 sound_id, const f32* samples, u32 count)
 {
     auto& dst = staged_[sound_id];

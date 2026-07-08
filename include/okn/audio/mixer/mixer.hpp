@@ -37,6 +37,7 @@ public:
     void set_duck(u32 target_bus, u32 source_bus, f32 factor);
 
     void route_sound(u32 sound_id, u32 bus_id);
+    void unroute_sound(u32 sound_id);   // drop it from every bus (a finished/stopped voice)
 
     // Stage a sound's interleaved PCM for the NEXT process() call. The staged
     // samples are consumed (cleared) by process(), so submit once per block.

@@ -3,6 +3,11 @@
 #include <okn/audio/backend/audio_engine.hpp>
 #include <okn/audio/decode/wav_decoder.hpp>
 #include <okn/audio/mixer/playback.hpp>
+#include <okn/audio/mixer/mixer.hpp>
+#include <okn/audio/mixer/mixer_playback.hpp>
+
+#include <chrono>
+#include <thread>
 
 namespace okn::audio {
 namespace {
@@ -88,6 +93,41 @@ TEST_CASE("AudioPlayback - play and stop") {
     // CHECK(!playback.is_playing(sound_id));
 
     delete[] buffer.data;
+}
+
+TEST_CASE("MixerPlayback - the device pulls audio through the bus mixer") {
+    // The audible-bus-model wiring: one ma_sound wraps the AudioMixer; its read
+    // callback stages each voice + runs process(), so bus volumes/ducking shape the
+    // device output. Play a short voice at master volume 0 (silent) and verify the
+    // audio thread actually pulled frames and retired the voice.
+    AudioEngine engine;
+    REQUIRE(engine.initialize());
+
+    AudioMixer mixer(engine);
+    const u32 master = mixer.create_bus("master");
+    const u32 sfx = mixer.create_bus("sfx", master);
+    mixer.master_volume = 0.0f;   // keep the test silent
+
+    MixerPlayback mp(engine, mixer);
+
+    AudioBuffer buf;
+    buf.channels = 1;
+    buf.frame_count = 2048;   // ~46ms at 44.1k
+    buf.sample_rate = 44100;
+    buf.format = AudioFormat::kMono16;
+    buf.data = new u8[2048 * 2]();
+
+    const u32 id = mp.play_on_bus(buf, sfx, 1.0f);
+    CHECK_NE(id, 0u);
+    delete[] buf.data;   // play_on_bus converted+copied; the source is free to go
+
+    // Give the device thread a few callback blocks.
+    for (int i = 0; i < 40 && mp.is_playing(id); ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(mp.frames_pulled() > 0);        // the callback ran through the mixer
+    CHECK_FALSE(mp.is_playing(id));       // the finished voice retired itself
+    CHECK_EQ(mp.active_voices(), 0u);
 }
 
 TEST_CASE("AudioPlayback - spatialized play_at against a positioned listener") {
